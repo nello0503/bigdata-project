@@ -1,0 +1,10 @@
+# Ist-Daten daily files used in this project (one URL per line).
+# Source: https://data.opentransportdata.swiss/dataset/ist-daten-v2
+# Period: 2026-10-28 -> 2026-11-03 (7 consecutive days)
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/412b5a6f-11d1-4a3a-8f4a-f3c8ff85473a/download/2026-10-28_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/6d633733-5fa3-4ab9-8e00-5a3007d435e3/download/2026-10-29_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/711d994b-75e1-4f5b-b815-49019aa49992/download/2026-10-30_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/9f155590-7ca9-4e18-b292-f658fea49015/download/2026-10-31_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/f8a90df4-7816-47f4-bc5d-895061932212/download/2026-11-01_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/bb0cc061-2629-4499-a1c3-d110cdf24e9e/download/2026-11-02_istdaten.csv
+https://data.opentransportdata.swiss/dataset/2091d9b2-8012-4d70-bf90-214ee6a9b458/resource/3b527087-a461-4931-b766-43bc467bea6e/download/2026-11-03_istdaten.csv
