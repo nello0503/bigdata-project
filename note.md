@@ -179,3 +179,47 @@ Conversion time: 90.7 s.
 Compared with one day: the size reduction is stable (93%), CSV query time grows roughly linearly with data volume, while Parquet time stays almost constant (metadata for counts, column pruning for the category query). The speed-up grows from 3-4x to 23-32x, confirming that the one-day result was dominated by Spark's fixed overhead.
 
 Weekend files are smaller (Sat 522 MB, Sun 406 MB vs ~620-650 MB on weekdays): fewer journeys are operated.
+
+## Ingestion
+
+Script: `src/ingest.py`. Sources: `config/sources.txt` (one download URL per line, versioned).
+
+- The CKAN API of the portal returned HTTP 403 to automated requests, so the list of daily files is maintained explicitly in `sources.txt`. This is also better for reproducibility: anyone running the script downloads exactly the same files.
+- Behaviour: derives the day from the file name; skips files already in the landing area (idempotent); downloads in 1 MB chunks to a `.part` file, renamed only when complete; appends one line per download to `data/raw/ingestion_log.csv` (data lineage).
+- Downloaded 7 days, 2026-10-28 -> 2026-11-03, about 4.0 GB. Weekend files are smaller (Sat 522 MB, Sun 406 MB) than weekdays (~620-650 MB).
+- 2026-10-31 was downloaded manually before the script existed, so it is not in the ingestion log.
+
+## Conversion and benchmark split
+
+- `src/convert_parquet.py` now only converts `data/raw/*_istdaten.csv` to `data/parquet/istdaten/` (partitioned by operating_day). About 90-100 s for 7 days.
+- `src/benchmark_formats.py` contains the CSV vs Parquet experiment, run separately.
+- Reason: the conversion is a pipeline step, run whenever new data arrives; the benchmark is a one-off experiment.
+
+## Processing
+
+Script: `src/process.py`. Input `data/parquet/istdaten/`, output `data/processed/istdaten/` (Parquet, partitioned by day).
+
+Steps: 1 read · 2 normalize transport mode (upper case) · 3 keep Swiss stops (BPUIC starts with 85) · 4 times text -> timestamp (two formats) · 5 flags text -> boolean · 6 delay in minutes (REAL only, midnight fix, plausibility) · 7 support columns (`arr_hour`, `is_punctual` = delay < 3 min) · 8 select, rename, write.
+
+Rules applied in processing: upper-case transport mode, Swiss stops only, delay only on REAL times, midnight fix and plausibility check.
+Rules left to the queries (they depend on the question): trains only, no rack railways and boats in Q1, at least 50 arrivals per stop, exclusion of cancelled stops and pass-through. Rows are flagged, not deleted.
+
+| Step | Check | Result |
+|---|---|---|
+| 1 Read | rows | 16,697,144 |
+| 2 Transport mode | `BUS` rows merged | 97,926, no rows lost |
+| 3 Swiss filter | excluded / kept | 245,994 / 16,451,150 |
+| 4 Times | failed conversions | 0 |
+| 5 Flags | values; true rows | only true/false · cancelled 118,082 · extra 98,386 · pass-through 791 |
+| 6 Delay | rows with delay; distribution | 14,683,448 (89.3%) · median 1.15 · mean 1.57 · p99 9.72 · max 284.42 min |
+| 7 Support | punctuality by mode | train 94.6 · metro 94.6 · tram 87.1 · bus 83.8 % |
+| 8 Write | read back from disk | 16,451,150 rows · 22 columns · 246 MB · ~77 s |
+
+Findings:
+- Codes 11-14 in BPUIC (~138,000 rows) are foreign stops of cross-border bus/tram lines (e.g. French stops near Geneva served by TPG): excluded by the Swiss filter.
+- Midnight error (111 rows, mostly one operator): actual time recorded with the date of the previous day (about -24 h). Fixed by adding 24 h, only if the result is <= 60 min.
+- Invalid actual time (58 rows): same actual time (03:46:46) for all stops of a journey. A first version of the midnight fix turned them into ~7 h delays; detected by comparing the distribution before and after the fix. Delay left empty.
+- Early arrivals beyond 30 min (2,692 rows): treated as measurement errors, delay left empty.
+- Possible bias: cancelled stops have no delay, so disrupted services may be under-represented in delay statistics; cancellations are analysed separately (Q2).
+
+For the presentation: the midnight error story (problem found -> first fix -> side effect found by verification -> correct rule).
