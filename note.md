@@ -231,3 +231,11 @@ Script: `src/queries.py`. Input `data/processed/istdaten/`, output `data/results
 Common base (`arrivals`): measured delay, stop not cancelled, not a pass-through, cached in memory; `train_arrivals` = trains only.
 - Valid arrivals: 14,676,576 (89.2% of processed rows), 6,872 fewer than rows with a delay.
 - Valid train arrivals: 968,242; train punctuality 94.6% (unchanged).
+
+### Q1 - Top stops by average arrival delay, per transport mode
+
+Filters: common base, no ZAHNRADBAHN/SCHIFF, stops with >= 50 arrivals. Top 5 per mode with a window function (partitionBy mode, orderBy avg delay desc, row_number).
+- Stops: 41,488 in total, 36,607 with >= 50 arrivals (mostly low-service bus stops are excluded).
+- Result: 20 rows in `data/results/q1_top_stops_by_mode/`. Worst bus stops up to 8.9 min (mountain/peripheral areas), trams in the Basel area, trains around 4 min on regional lines, metro only Lausanne (1.5-2 min).
+- Limitation: Malesco and Re (Italy, Centovalli line) have codes starting with 85, so the Swiss filter does not exclude every foreign stop. To be fixed with the service points list (Q3).
+- Bus/tram stop_id can identify a single platform/direction: the same stop name (e.g. Bruderholz) can appear twice.
