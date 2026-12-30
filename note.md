@@ -284,3 +284,9 @@ Result (26 cantons + DE + IT), saved in `data/results/q3_cantons`:
 - Mean vs punctuality: UR lowest average delay (0.14 min) but 94.2% punctual; early arrivals lower the mean without making late trains punctual -> punctuality is the main measure.
 - Consistency with Q2: AR 89.1% vs Appenzeller Bahnen 88.9%.
 - Bottom: TI 88.8, JU 90.1, BS 90.2 (border cantons). IT row 60.9% (16 stations, 974 arrivals, e.g. Malesco, Re). Hypothesis only: part of the delay may come from cross-border lines (would need a per-line analysis).
+
+### Reference dataset: snapshot in the repository + permalink
+
+- `data/raw/reference/service_points.csv` (downloaded 30/12/2026) is committed with `git add -f` (the rest of `data/` stays ignored). After a clone, ingest skips it -> same version, identical results.
+- `config/reference_sources.txt` uses the dataset permalink (https://data.opentransportdata.swiss/dataset/service-point-v2/permalink), which redirects to the latest actual-date-swiss-service-point.csv -> no 404 when the resource id changes.
+- Update: delete the file, re-run `ingest.py` and `prepare_reference.py`.

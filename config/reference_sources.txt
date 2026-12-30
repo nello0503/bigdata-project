@@ -1,5 +1,5 @@
 # Reference datasets (not daily): "name  URL", one per line.
 # Service Points v2 (atlas): https://data.opentransportdata.swiss/dataset/service-point-v2
-# Note: the portal regenerates this file daily and its URL can change; if the download returns 404,
-# copy the current link of actual-date-swiss-service-point.csv from the dataset page.
-service_points  https://data.opentransportdata.swiss/dataset/39e5f264-257a-4f3f-bccc-5322c37058c5/resource/d36226b6-f7a7-4e88-8c2d-f2d2c735c675/download/actual-date-swiss-service-point.csv
+# Permalink: stable URL that always redirects to the latest version of actual-date-swiss-service-point.csv
+# The version used in the project (30/12/2026) is committed in data/raw/reference/: ingest skips it.
+service_points  https://data.opentransportdata.swiss/dataset/service-point-v2/permalink
