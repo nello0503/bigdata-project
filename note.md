@@ -223,3 +223,11 @@ Findings:
 - Possible bias: cancelled stops have no delay, so disrupted services may be under-represented in delay statistics; cancellations are analysed separately (Q2).
 
 For the presentation: the midnight error story (problem found -> first fix -> side effect found by verification -> correct rule).
+
+## Analytics
+
+Script: `src/queries.py`. Input `data/processed/istdaten/`, output `data/results/<query>/` (one small Parquet file per query).
+
+Common base (`arrivals`): measured delay, stop not cancelled, not a pass-through, cached in memory; `train_arrivals` = trains only.
+- Valid arrivals: 14,676,576 (89.2% of processed rows), 6,872 fewer than rows with a delay.
+- Valid train arrivals: 968,242; train punctuality 94.6% (unchanged).
