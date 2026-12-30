@@ -290,3 +290,10 @@ Result (26 cantons + DE + IT), saved in `data/results/q3_cantons`:
 - `data/raw/reference/service_points.csv` (downloaded 30/12/2026) is committed with `git add -f` (the rest of `data/` stays ignored). After a clone, ingest skips it -> same version, identical results.
 - `config/reference_sources.txt` uses the dataset permalink (https://data.opentransportdata.swiss/dataset/service-point-v2/permalink), which redirects to the latest actual-date-swiss-service-point.csv -> no 404 when the resource id changes.
 - Update: delete the file, re-run `ingest.py` and `prepare_reference.py`.
+
+### Data moved to a GitHub release (supersedes the git snapshot above)
+
+- 30/12/2026: all 7 original daily links returned 404. The portal publishes daily files in a rolling window, then archives them in monthly ZIPs.
+- Fix: the 7 daily CSVs + service_points.csv (unchanged, not compressed) published as release `data-v1`; `config/sources.txt` and `config/reference_sources.txt` point to the release URLs. No code change.
+- `service_points.csv` removed from git (`git rm --cached`): no data is tracked in git.
+- `config/checksums.sha256`: SHA-256 of the 8 original files, to verify any re-download (`sha256sum -c config/checksums.sha256`).

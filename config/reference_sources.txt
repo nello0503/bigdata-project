@@ -1,5 +1,6 @@
 # Reference datasets (not daily): "name  URL", one per line.
 # Service Points v2 (atlas): https://data.opentransportdata.swiss/dataset/service-point-v2
-# Permalink: stable URL that always redirects to the latest version of actual-date-swiss-service-point.csv
-# The version used in the project (30/12/2026) is committed in data/raw/reference/: ingest skips it.
-service_points  https://data.opentransportdata.swiss/dataset/service-point-v2/permalink
+# Version used in the project (downloaded 30/12/2026), published in the GitHub release data-v1.
+# To use the latest version instead, replace the URL with the dataset permalink:
+#   https://data.opentransportdata.swiss/dataset/service-point-v2/permalink
+service_points  https://github.com/nello0503/bigdata-project/releases/download/data-v1/service_points.csv
