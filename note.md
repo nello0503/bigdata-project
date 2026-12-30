@@ -263,3 +263,13 @@ Reference dataset: Service Points v2 (atlas), file `actual-date-swiss-service-po
 - Daily files were skipped on re-run: the change did not alter the existing behaviour.
 - First attempt failed with 404: the portal regenerates the file daily and the resource URL changed (resource id d79268f3... -> d36226b6...). Fixed by updating the config only, not the code.
 - Limitation: unlike daily files, the service points list is a snapshot that changes over time (also its URL). The version used is documented by the log (download date + exact URL).
+
+### Reference preparation (Q3, step 4)
+
+`src/prepare_reference.py`: raw CSV -> `data/processed/service_points/` (Parquet, 1 file, not partitioned). Skips the parquet zone: small file, read once, no exploration needed. No row filter: lookup table, the join keeps only the stops we use.
+- 61,496 rows, stop_id unique (safety check: the script stops if not unique). 8 columns: stop_id, official_name, country, canton, canton_name, municipality, lon, lat.
+- 2.2 MB Parquet vs ~24 MB CSV.
+- About half the points are foreign (CH 30,952; DE 15,595; AT 9,554; FR 2,729; NULL 1,966).
+- "27 distinct cantons" = 26 + NULL: 3 CH points have no canton (none of them is a train station, see step 2).
+- Runtime 52.5 s, mostly Spark start-up and check counts.
+- Run order: ingest -> convert_parquet -> process -> prepare_reference -> queries.
