@@ -248,3 +248,11 @@ A journey = (operating_day, journey_id): the same journey_id runs every day. Pun
 - Cancellations are mostly partial (SBB: 9.85% of journeys with any cancelled stop, 1.57% fully cancelled).
 - SZU anomaly: 58% of journeys with a cancelled stop, 14.6% fully cancelled, but 99.3% punctual -> probably planned works in the week (to verify per line/day).
 - SBB GmbH (cross-border): 1,602 journeys but only 791 valid arrivals, most stops are abroad.
+
+### Q3 feasibility check (service points list)
+
+Reference dataset: Service Points v2 (atlas), file `actual-date-swiss-service-point.csv`, https://data.opentransportdata.swiss/dataset/service-point-v2 (61,496 service points, `;` separator, 56 columns). Useful columns: number, isoCountryCode, cantonAbbreviation, cantonName, municipalityName, designationOfficial (also WGS84 coordinates).
+- `number` is unique (61,496 distinct) -> the join does not duplicate rows.
+- Train stops: 1,591 of 1,591 matched (stop_id = number), 100% of train arrivals covered.
+- Matched train stops: CH 1,573 (all with canton), IT 16, DE 2 (no canton). Malesco and Re confirmed in Italy, Camedo in Ticino.
+- The prefix-85 filter keeps 18 foreign train stations (1,860 arrivals): isoCountryCode will be used to exclude them (Q1 fix).
