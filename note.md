@@ -273,3 +273,14 @@ Reference dataset: Service Points v2 (atlas), file `actual-date-swiss-service-po
 - "27 distinct cantons" = 26 + NULL: 3 CH points have no canton (none of them is a train station, see step 2).
 - Runtime 52.5 s, mostly Spark start-up and check counts.
 - Run order: ingest -> convert_parquet -> process -> prepare_reference -> queries.
+
+### Q3 - Train punctuality by canton (step 5)
+
+Base: valid train arrivals (968,242). Broadcast left join with `processed/service_points` on stop_id, then groupBy(country, canton).
+Checks: rows before/after join 968,242 = 968,242 (no duplicates), unmatched 0, join strategy read from the plan = BroadcastHashJoin, arrivals summed over the 28 rows = 968,242. Runtime 48.8 s.
+Result (26 cantons + DE + IT), saved in `data/results/q3_cantons`:
+- Range 98.3% (GL) -> 88.8% (TI). Top cantons are small (GL, OW ~5,000 arrivals): read with caution on 7 days.
+- Largest cantons BE (158,207 arr.) and ZH (157,702) both at 96%, above the national 94.6%.
+- Mean vs punctuality: UR lowest average delay (0.14 min) but 94.2% punctual; early arrivals lower the mean without making late trains punctual -> punctuality is the main measure.
+- Consistency with Q2: AR 89.1% vs Appenzeller Bahnen 88.9%.
+- Bottom: TI 88.8, JU 90.1, BS 90.2 (border cantons). IT row 60.9% (16 stations, 974 arrivals, e.g. Malesco, Re). Hypothesis only: part of the delay may come from cross-border lines (would need a per-line analysis).

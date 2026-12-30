@@ -1,16 +1,18 @@
 """Pipeline step: analytics queries Q1-Q5 on the processed data.
 
-Input:  data/processed/istdaten/ (cleaned data with delay columns)
-Output: data/results/<query>/    (one small Parquet table per query)
+Input:  data/processed/istdaten/        (cleaned data with delay columns)
+        data/processed/service_points/  (reference table: country and canton of each stop)
+Output: data/results/<query>/           (one small Parquet table per query)
 Usage:  python src/queries.py
 """
 import time
 from pyspark.sql import SparkSession, Window, functions as F
 
 PROCESSED = "data/processed/istdaten"
+SERVICE_POINTS = "data/processed/service_points"   # Q3
 RESULTS = "data/results"
 
-RUN = ["q2"]                                    # queries to run (e.g. ["q1", "q2"])
+RUN = ["q3"]                                    # queries to run (e.g. ["q1", "q2"])
 
 Q1_EXCLUDED_MODES = ["ZAHNRADBAHN", "SCHIFF"]   # low volume and low REAL coverage
 Q1_MIN_ARRIVALS = 50                            # minimum arrivals per stop
@@ -110,7 +112,42 @@ def q2():
     save(result, "q2_operators")
 
 
-QUERIES = {"q1": q1, "q2": q2}
+def q3():
+    """Q3 - Train punctuality by canton (join with the service points reference table)."""
+    ref = spark.read.parquet(SERVICE_POINTS).select("stop_id", "country", "canton", "canton_name")
+
+    # 1. Add country and canton to each valid train arrival.
+    #    Broadcast join: the reference table is small (2.2 MB), so Spark copies it to every
+    #    node instead of redistributing the large table. Left join: no arrival is lost.
+    located = train_arrivals.join(F.broadcast(ref), on="stop_id", how="left")
+
+    # Checks: no duplicated rows, unmatched arrivals, join strategy chosen by Spark
+    before, after = train_arrivals.count(), located.count()
+    unmatched = located.filter(F.col("country").isNull()).count()
+    plan = located._jdf.queryExecution().executedPlan().toString()
+    strategy = "broadcast hash join" if "BroadcastHashJoin" in plan else "other (not broadcast)"
+    print(f"\nQ3 - train arrivals before join: {before:,} · after: {after:,} · unmatched: {unmatched:,}")
+    print(f"Q3 - join strategy: {strategy}")
+
+    # 2. Aggregate: Swiss stations by canton, foreign stations in one row per country
+    per_canton = (located
+                  .groupBy("country", "canton", "canton_name")
+                  .agg(F.countDistinct("stop_id").alias("stations"),
+                       F.count("*").alias("arrivals"),
+                       F.round(F.avg("arr_delay_min"), 2).alias("avg_delay_min"),
+                       F.round(100 * F.avg(F.col("is_punctual").cast("int")), 1).alias("punctual_pct")))
+
+    # 3. Swiss cantons first (most punctual first), then foreign rows
+    result = per_canton.orderBy(F.col("country") != "CH", F.desc("punctual_pct"))
+
+    summed = result.agg(F.sum("arrivals")).first()[0]
+    print(f"Q3 - rows: {result.count()} · arrivals summed over rows: {summed:,}")
+    print("Q3 - result:")
+    result.show(40, truncate=False)
+    save(result, "q3_cantons")
+
+
+QUERIES = {"q1": q1, "q2": q2, "q3": q3}
 for name in RUN:
     QUERIES[name]()
 
