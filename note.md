@@ -256,3 +256,10 @@ Reference dataset: Service Points v2 (atlas), file `actual-date-swiss-service-po
 - Train stops: 1,591 of 1,591 matched (stop_id = number), 100% of train arrivals covered.
 - Matched train stops: CH 1,573 (all with canton), IT 16, DE 2 (no canton). Malesco and Re confirmed in Italy, Camedo in Ticino.
 - The prefix-85 filter keeps 18 foreign train stations (1,860 arrivals): isoCountryCode will be used to exclude them (Q1 fix).
+
+### Ingestion of the reference dataset (Q3, step 3)
+
+- `ingest.py` extended: second source list `config/reference_sources.txt` ("name  URL"), files saved unchanged in `data/raw/reference/`, same safe download (.part), skip-if-exists and log (`operating_day` = "reference").
+- Daily files were skipped on re-run: the change did not alter the existing behaviour.
+- First attempt failed with 404: the portal regenerates the file daily and the resource URL changed (resource id d79268f3... -> d36226b6...). Fixed by updating the config only, not the code.
+- Limitation: unlike daily files, the service points list is a snapshot that changes over time (also its URL). The version used is documented by the log (download date + exact URL).
