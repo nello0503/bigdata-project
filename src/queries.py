@@ -10,6 +10,8 @@ from pyspark.sql import SparkSession, Window, functions as F
 PROCESSED = "data/processed/istdaten"
 RESULTS = "data/results"
 
+RUN = ["q2"]                                    # queries to run (e.g. ["q1", "q2"])
+
 Q1_EXCLUDED_MODES = ["ZAHNRADBAHN", "SCHIFF"]   # low volume and low REAL coverage
 Q1_MIN_ARRIVALS = 50                            # minimum arrivals per stop
 Q1_TOP_N = 5                                    # stops per transport mode
@@ -61,21 +63,56 @@ def q1():
            .filter(F.col("rank") <= Q1_TOP_N)
            .orderBy("transport_mode", "rank"))
 
-    # Check: how many stops per mode, before and after the threshold
-    print("\nQ1 - stops per transport mode (all / with at least "
-          f"{Q1_MIN_ARRIVALS} arrivals):")
-    (per_stop.groupBy("transport_mode")
-             .agg(F.count("*").alias("stops"),
-                  F.sum((F.col("arrivals") >= Q1_MIN_ARRIVALS).cast("int")).alias("eligible"))
-             .orderBy("transport_mode")
-             .show())
-
-    print("Q1 - result:")
+    print("\nQ1 - result:")
     top.show(40, truncate=False)
     save(top, "q1_top_stops_by_mode")
 
 
-q1()
+def q2():
+    """Q2 - Train operators: number of journeys, punctuality and cancellation rate."""
+    # A journey is identified by operating day + journey_id (the same id runs every day)
+    trains_all = data.filter(F.col("transport_mode") == "ZUG")   # includes cancelled stops
+
+    # 1. Cancellations, per journey: any cancelled stop / all stops cancelled
+    per_journey = (trains_all
+                   .groupBy("operator", "operating_day", "journey_id")
+                   .agg(F.max(F.col("is_cancelled").cast("int")).alias("any_cancelled"),
+                        F.min(F.col("is_cancelled").cast("int")).alias("all_cancelled")))
+    cancellations = (per_journey
+                     .groupBy("operator")
+                     .agg(F.count("*").alias("journeys"),
+                          F.round(100 * F.avg("any_cancelled"), 2).alias("cancelled_pct"),
+                          F.round(100 * F.avg("all_cancelled"), 2).alias("fully_cancelled_pct")))
+
+    # 2. Punctuality, on valid train arrivals
+    punctuality = (train_arrivals
+                   .groupBy("operator")
+                   .agg(F.first("operator_name").alias("operator_name"),
+                        F.count("*").alias("arrivals"),
+                        F.round(F.avg("arr_delay_min"), 2).alias("avg_delay_min"),
+                        F.round(100 * F.avg(F.col("is_punctual").cast("int")), 1).alias("punctual_pct")))
+
+    # 3. Join the two parts by operator, largest operators first
+    result = (cancellations
+              .join(punctuality, on="operator", how="left")
+              .select("operator", "operator_name", "journeys", "arrivals",
+                      "avg_delay_min", "punctual_pct", "cancelled_pct", "fully_cancelled_pct")
+              .orderBy(F.desc("journeys")))
+
+    # Check: journeys summed over operators = distinct train journeys in the data
+    total_journeys = trains_all.select("operating_day", "journey_id").distinct().count()
+    summed = result.agg(F.sum("journeys")).first()[0]
+    print(f"\nQ2 - distinct train journeys: {total_journeys:,} · summed over operators: {summed:,}")
+    print(f"Q2 - train operators: {result.count()}")
+
+    print("Q2 - result (top 15 operators by journeys):")
+    result.show(15, truncate=False)
+    save(result, "q2_operators")
+
+
+QUERIES = {"q1": q1, "q2": q2}
+for name in RUN:
+    QUERIES[name]()
 
 print(f"\nDone in {time.time() - t0:.1f} s")
 spark.stop()

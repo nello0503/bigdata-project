@@ -239,3 +239,12 @@ Filters: common base, no ZAHNRADBAHN/SCHIFF, stops with >= 50 arrivals. Top 5 pe
 - Result: 20 rows in `data/results/q1_top_stops_by_mode/`. Worst bus stops up to 8.9 min (mountain/peripheral areas), trams in the Basel area, trains around 4 min on regional lines, metro only Lausanne (1.5-2 min).
 - Limitation: Malesco and Re (Italy, Centovalli line) have codes starting with 85, so the Swiss filter does not exclude every foreign stop. To be fixed with the service points list (Q3).
 - Bus/tram stop_id can identify a single platform/direction: the same stop name (e.g. Bruderholz) can appear twice.
+
+### Q2 - Train operators: journeys, punctuality, cancellations
+
+A journey = (operating_day, journey_id): the same journey_id runs every day. Punctuality on valid train arrivals; cancellations on all train rows (cancelled stops included).
+- Check: 103,648 distinct train journeys = sum over the 39 operators.
+- SBB 40,749 journeys (39%), punctuality 93.9%; several regional operators above 97% (SZU 99.3, RBS 99.0, ZB 97.3); lowest among large ones AB 88.9%.
+- Cancellations are mostly partial (SBB: 9.85% of journeys with any cancelled stop, 1.57% fully cancelled).
+- SZU anomaly: 58% of journeys with a cancelled stop, 14.6% fully cancelled, but 99.3% punctual -> probably planned works in the week (to verify per line/day).
+- SBB GmbH (cross-border): 1,602 journeys but only 791 valid arrivals, most stops are abroad.
