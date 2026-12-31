@@ -12,11 +12,12 @@ PROCESSED = "data/processed/istdaten"
 SERVICE_POINTS = "data/processed/service_points"   # Q3
 RESULTS = "data/results"
 
-RUN = ["q3"]                                    # queries to run (e.g. ["q1", "q2"])
+RUN = ["q4"]                                    # queries to run (e.g. ["q1", "q2"])
 
 Q1_EXCLUDED_MODES = ["ZAHNRADBAHN", "SCHIFF"]   # low volume and low REAL coverage
 Q1_MIN_ARRIVALS = 50                            # minimum arrivals per stop
 Q1_TOP_N = 5                                    # stops per transport mode
+Q4_PEAK_HOURS = [7, 8, 17, 18]                  # 7-9 and 17-19 (scheduled arrival hour)
 
 spark = (SparkSession.builder.appName("queries")
          .config("spark.driver.memory", "4g")
@@ -45,10 +46,35 @@ print(f"Valid arrivals: {arrivals.count():,} · valid train arrivals: {train_arr
 
 
 def q1():
-    """Q1 - Top stops by average arrival delay, for each transport mode."""
+    """Q1 - Top stops by average arrival delay, for each transport mode (Swiss stops only)."""
+    # 0. Country of each stop, from the service points list.
+    #    Bus and tram stop_ids can have 9 digits (service point number + 2-digit platform):
+    #    the join uses the first 7 digits, i.e. the service point number.
+    ref = (spark.read.parquet(SERVICE_POINTS)
+           .select(F.col("stop_id").alias("sp_number"), "official_name", "country"))
+    located = (arrivals
+               .filter(~F.col("transport_mode").isin(Q1_EXCLUDED_MODES))
+               .withColumn("sp_number", F.substring("stop_id", 1, 7))
+               .join(F.broadcast(ref), on="sp_number", how="left"))
+
+    # Checks: join coverage and foreign arrivals per transport mode; name check on bus/tram
+    print("\nQ1 - country check per transport mode:")
+    (located.groupBy("transport_mode")
+            .agg(F.count("*").alias("arrivals"),
+                 F.round(100 * F.avg(F.col("country").isNotNull().cast("int")), 2).alias("matched_pct"),
+                 F.sum((F.col("country").isNotNull() & (F.col("country") != "CH")).cast("int"))
+                  .alias("foreign_arrivals"))
+            .orderBy("transport_mode").show())
+    print("Q1 - sample of matched bus/tram stops (name check):")
+    (located.filter(F.col("transport_mode").isin("BUS", "TRAM") & F.col("country").isNotNull())
+            .select("transport_mode", "stop_id", "sp_number", "stop_name", "official_name", "country")
+            .dropDuplicates(["stop_id"]).limit(8).show(truncate=False))
+
+    # Keep Swiss stops. Stops not found in the list are kept: no evidence they are foreign.
+    swiss = located.filter(F.col("country").isNull() | (F.col("country") == "CH"))
+
     # 1. Aggregate: one row per transport mode and stop
-    per_stop = (arrivals
-                .filter(~F.col("transport_mode").isin(Q1_EXCLUDED_MODES))
+    per_stop = (swiss
                 .groupBy("transport_mode", "stop_id")
                 .agg(F.first("stop_name").alias("stop_name"),
                      F.count("*").alias("arrivals"),
@@ -57,6 +83,7 @@ def q1():
 
     # 2. Keep only stops with enough arrivals
     eligible = per_stop.filter(F.col("arrivals") >= Q1_MIN_ARRIVALS)
+    print(f"Q1 - stops: {per_stop.count():,} · with at least {Q1_MIN_ARRIVALS} arrivals: {eligible.count():,}")
 
     # 3. Rank stops inside each transport mode (window function) and keep the top N
     w = Window.partitionBy("transport_mode").orderBy(F.desc("avg_delay_min"))
@@ -147,7 +174,39 @@ def q3():
     save(result, "q3_cantons")
 
 
-QUERIES = {"q1": q1, "q2": q2, "q3": q3}
+def q4():
+    """Q4 - Train punctuality by hour of the day (weekdays and weekend separately)."""
+    # dayofweek: 1 = Sunday, 7 = Saturday
+    trains = (train_arrivals
+              .withColumn("day_type", F.when(F.dayofweek("operating_day").isin(1, 7), "weekend")
+                                       .otherwise("weekday"))
+              .withColumn("period", F.when(F.col("arr_hour").isin(Q4_PEAK_HOURS), "peak")
+                                     .otherwise("off-peak")))
+    metrics = [F.count("*").alias("arrivals"),
+               F.round(F.avg("arr_delay_min"), 2).alias("avg_delay_min"),
+               F.round(100 * F.avg(F.col("is_punctual").cast("int")), 1).alias("punctual_pct")]
+
+    # 1. Punctuality for each hour of the day
+    by_hour = trains.groupBy("day_type", "arr_hour").agg(*metrics).orderBy("day_type", "arr_hour")
+
+    # 2. Peak vs off-peak, computed on the single arrivals (not as an average of the hourly values)
+    by_period = trains.groupBy("day_type", "period").agg(*metrics).orderBy("day_type", "period")
+
+    # Check: every arrival belongs to exactly one hour
+    total = train_arrivals.count()
+    summed = by_hour.agg(F.sum("arrivals")).first()[0]
+    no_hour = train_arrivals.filter(F.col("arr_hour").isNull()).count()
+    print(f"\nQ4 - train arrivals: {total:,} · summed over hours: {summed:,} · without hour: {no_hour:,}")
+
+    print("Q4 - punctuality by hour:")
+    by_hour.show(48, truncate=False)
+    print("Q4 - peak (7-9, 17-19) vs off-peak:")
+    by_period.show(truncate=False)
+    save(by_hour, "q4_hours")
+    save(by_period, "q4_peak")
+
+
+QUERIES = {"q1": q1, "q2": q2, "q3": q3, "q4": q4}
 for name in RUN:
     QUERIES[name]()
 

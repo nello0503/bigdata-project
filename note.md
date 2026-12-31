@@ -297,3 +297,12 @@ Result (26 cantons + DE + IT), saved in `data/results/q3_cantons`:
 - Fix: the 7 daily CSVs + service_points.csv (unchanged, not compressed) published as release `data-v1`; `config/sources.txt` and `config/reference_sources.txt` point to the release URLs. No code change.
 - `service_points.csv` removed from git (`git rm --cached`): no data is tracked in git.
 - `config/checksums.sha256`: SHA-256 of the 8 original files, to verify any re-download (`sha256sum -c config/checksums.sha256`).
+
+### Q4 - Train punctuality by hour of the day
+
+Base: valid train arrivals (968,242), split weekday/weekend (by operating day). Peak = scheduled hours 7, 8, 17, 18. Results in `data/results/q4_hours` (48 rows) and `q4_peak` (4 rows).
+Checks: arrivals summed over hours = 968,242; none without hour. Runtime 44.6 s.
+- Weekday: peak 90.1% vs off-peak 95.0% (late arrivals 9.9% vs 5.0%, doubled). Lowest hours 17 (89.4) and 18 (89.6); morning 7 (90.2), 8 (91.3).
+- Weekend, same hours: 97.2% vs 96.4%, no peak effect -> it is not the hour itself.
+- Peak hours have only ~8% more arrivals than 9-15. Hypothesis only: crowding (no passenger data).
+- Night hours (2-3): few arrivals, read with caution.
