@@ -12,12 +12,14 @@ PROCESSED = "data/processed/istdaten"
 SERVICE_POINTS = "data/processed/service_points"   # Q3
 RESULTS = "data/results"
 
-RUN = ["q4"]                                    # queries to run (e.g. ["q1", "q2"])
+RUN = ["q1", "q2", "q3", "q4", "q5"])
 
 Q1_EXCLUDED_MODES = ["ZAHNRADBAHN", "SCHIFF"]   # low volume and low REAL coverage
 Q1_MIN_ARRIVALS = 50                            # minimum arrivals per stop
 Q1_TOP_N = 5                                    # stops per transport mode
 Q4_PEAK_HOURS = [7, 8, 17, 18]                  # 7-9 and 17-19 (scheduled arrival hour)
+Q5_MIN_JOURNEYS = 200                           # minimum measured journeys per service category
+Q5_MIN_CHANGE = 1                               # minutes gained/recovered to count as a change
 
 spark = (SparkSession.builder.appName("queries")
          .config("spark.driver.memory", "4g")
@@ -206,7 +208,82 @@ def q4():
     save(by_period, "q4_peak")
 
 
-QUERIES = {"q1": q1, "q2": q2, "q3": q3, "q4": q4}
+def q5():
+    """Q5 - Delay gained or recovered along train journeys, by service category."""
+    # Real stops only (no pass-through points), with one scheduled time to sort them
+    stops = (data
+             .filter((F.col("transport_mode") == "ZUG") & ~F.col("is_pass_through"))
+             .withColumn("sched_time", F.coalesce("arr_scheduled", "dep_scheduled"))
+             .filter(F.col("sched_time").isNotNull()))
+
+    # 1. Number the stops of each journey from the start and from the end (window functions).
+    #    Same scheduled minute: the origin (no arrival) comes first, the terminus (no departure) last.
+    journey = Window.partitionBy("operating_day", "journey_id")
+    from_start = journey.orderBy(F.col("sched_time").asc(), F.col("arr_scheduled").isNotNull(),
+                                 F.col("dep_scheduled").isNull(), F.col("stop_id").asc())
+    from_end = journey.orderBy(F.col("sched_time").desc(), F.col("dep_scheduled").isNotNull(),
+                               F.col("arr_scheduled").isNull(), F.col("stop_id").desc())
+    numbered = (stops
+                .withColumn("n_start", F.row_number().over(from_start))
+                .withColumn("n_end", F.row_number().over(from_end)))
+
+    # 2. One row per journey: departure delay at the first stop, arrival delay at the last stop
+    ok = ~F.col("is_cancelled")
+    journeys = (numbered
+                .groupBy("operating_day", "journey_id")
+                .agg(F.min("service_category").alias("service_category"),
+                     F.count("*").alias("stops"),
+                     F.max(F.when((F.col("n_start") == 1) & ok, F.col("dep_delay_min"))).alias("start_delay"),
+                     F.max(F.when((F.col("n_end") == 1) & ok, F.col("arr_delay_min"))).alias("end_delay"))
+                .filter(F.col("stops") >= 2)
+                .withColumn("change", F.col("end_delay") - F.col("start_delay"))
+                .cache())
+
+    total = journeys.count()
+    measured = journeys.filter(F.col("change").isNotNull())
+    print(f"\nQ5 - train journeys with at least 2 stops: {total:,} · "
+          f"measured at both ends: {measured.count():,} ({100 * measured.count() / total:.1f}%)")
+
+    # 3. Aggregate by service category (change is empty if one of the two ends was not measured)
+    known = F.col("change").isNotNull()
+    by_category = (journeys
+                   .groupBy("service_category")
+                   .agg(F.count("*").alias("journeys"),
+                        F.count("change").alias("measured"),
+                        F.round(F.avg("stops"), 1).alias("avg_stops"),
+                        F.round(F.avg(F.when(known, F.col("start_delay"))), 2).alias("avg_start_delay"),
+                        F.round(F.avg(F.when(known, F.col("end_delay"))), 2).alias("avg_end_delay"),
+                        F.round(F.avg("change"), 2).alias("avg_change"),
+                        F.round(F.median("change"), 2).alias("median_change"),
+                        F.round(100 * F.avg((F.col("change") >= Q5_MIN_CHANGE).cast("int")), 1).alias("gained_pct"),
+                        F.round(100 * F.avg((F.col("change") <= -Q5_MIN_CHANGE).cast("int")), 1).alias("recovered_pct"))
+                   .filter(F.col("measured") >= Q5_MIN_JOURNEYS)
+                   .orderBy(F.desc("avg_change")))
+
+    # 4. Do trains that start late arrive late? (same 3-minute threshold as punctuality)
+    by_start = (measured
+                .withColumn("start", F.when(F.col("start_delay") < 3, "on time").otherwise("late"))
+                .groupBy("start")
+                .agg(F.count("*").alias("journeys"),
+                     F.round(F.avg("start_delay"), 2).alias("avg_start_delay"),
+                     F.round(F.avg("end_delay"), 2).alias("avg_end_delay"),
+                     F.round(100 * F.avg((F.col("end_delay") < 3).cast("int")), 1).alias("end_punctual_pct"))
+                .orderBy("start"))
+
+    print("Q5 - all measured journeys:")
+    (measured.agg(F.round(F.avg("start_delay"), 2).alias("avg_start_delay"),
+                  F.round(F.avg("end_delay"), 2).alias("avg_end_delay"),
+                  F.round(F.avg("change"), 2).alias("avg_change"),
+                  F.round(F.median("change"), 2).alias("median_change")).show())
+    print(f"Q5 - by service category (at least {Q5_MIN_JOURNEYS} measured journeys):")
+    by_category.show(30, truncate=False)
+    print("Q5 - arrival at the last stop, by delay at the first stop:")
+    by_start.show(truncate=False)
+    save(by_category, "q5_categories")
+    save(by_start, "q5_start_vs_end")
+
+
+QUERIES = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5}
 for name in RUN:
     QUERIES[name]()
 
