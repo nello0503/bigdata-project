@@ -12,7 +12,7 @@ PROCESSED = "data/processed/istdaten"
 SERVICE_POINTS = "data/processed/service_points"   # Q3
 RESULTS = "data/results"
 
-RUN = ["q1", "q2", "q3", "q4", "q5"])
+RUN = ["q1", "q2", "q3", "q4", "q5"]
 
 Q1_EXCLUDED_MODES = ["ZAHNRADBAHN", "SCHIFF"]   # low volume and low REAL coverage
 Q1_MIN_ARRIVALS = 50                            # minimum arrivals per stop
