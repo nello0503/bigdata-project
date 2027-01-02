@@ -316,3 +316,30 @@ change = arrival delay at the last stop - departure delay at the first stop (Swi
 - About 70% of the journeys late at the last stop had started on time: final delays mostly arise along the route.
 - EC start at +3.37: the first Swiss stop is often after the border.
 - Limits: only the two ends are compared (not where the delay arises); early arrivals are possible, early departures normally not -> small bias towards recovery. Timetable margins = hypothesis.
+
+### Generality test on another day (29/12/2026)
+
+The whole pipeline, from ingestion to Q3, was run on a day outside the period (Tuesday, holiday season), changing only `config/sources.txt`. All steps completed and all checks passed: the code is not tied to the seven days.
+- Small cantons are unstable on a single day (UR: 94.2% in the seven days, 81.8% on 29/12).
+
+### Q1 fix: foreign stops excluded (supersedes the Q1 numbers above)
+
+Foreign stops with a code starting with 85 (Malesco, Re, ...) are now excluded: the country comes from `processed/service_points`, joined on the first 7 digits of stop_id (bus/tram codes can have 2 more digits).
+- Join coverage: 100% for trains, trams and metro, 99.97% for buses. Stops not found are kept.
+- Foreign arrivals excluded: 96,481 (0.7%), almost all buses.
+- Stops: 41,137 in total, 36,283 with >= 50 arrivals. Camedo is 2nd among the train stations; Malesco and Re are no longer in the ranking.
+
+### Serving layer: MongoDB
+
+`docker-compose.yml` starts MongoDB 8.0 (port open only on this computer, data kept in a volume). `src/load_mongodb.py` loads the 7 result tables: 7 collections, 151 documents, same number as the source rows. `src/demo_mongodb.py [CANTON]` runs four example queries without Spark.
+- Why a document model: independent results, different fields per question, search by field, no joins. With these volumes a relational database would also work.
+- Empty fields are left out; `_id` is built from the key fields (e.g. CH-TI), so a second run cannot create duplicates.
+- Check: punctuality over the Swiss cantons recomputed in MongoDB = 94.6%, same as Spark.
+
+### Results chapter: side checks
+
+`src/checks.py` computes the figures quoted in the report that are not in `data/results/` (output in `docs/checks_output.txt`).
+- Estimate for one year: 871 million rows (average of the seven days; 31/10 alone is a Saturday).
+- Identical duplicated rows: 2,165 of 16,697,144 (0.01%), kept.
+- Measured train arrivals in Switzerland: 96.9% (cancelled stops excluded), but 51.2% in SH and 66.2% in BS: 11 stations, mostly served by SBB GmbH, have no measured time.
+- Least punctual operators (>= 1,000 arrivals): FART 73.0%, CJ 74.0%. They serve 4 of the 5 worst train stations of Q1.

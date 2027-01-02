@@ -1,0 +1,176 @@
+
+=== Rows per day ===
++-------------+-------+
+|operating_day|  count|
++-------------+-------+
+|   2026-10-28|2540919|
+|   2026-10-29|2585973|
+|   2026-10-30|2673742|
+|   2026-10-31|2139969|
+|   2026-11-01|1667356|
+|   2026-11-02|2539258|
+|   2026-11-03|2549927|
++-------------+-------+
+
+Average per day: 2,385,306 · estimate for one year: 871 million
+
+=== Duplicated rows ===
+Identical copies: 2,165 of 16,697,144
+
+=== Measured arrivals (REAL) by transport mode, 31/10/2026 ===
++-----------+--------+------------+
+|       mode|arrivals|measured_pct|
++-----------+--------+------------+
+|        BUS| 1634439|        94.7|
+|       TRAM|  219425|        95.9|
+|        ZUG|  156171|        86.9|
+|      METRO|    3788|        99.5|
+|ZAHNRADBAHN|    1060|        56.2|
+|     SCHIFF|     256|        72.3|
++-----------+--------+------------+
+
+
+=== Measured train arrivals, stops with code 85 (cancelled stops included) ===
++--------+------------+
+|arrivals|measured_pct|
++--------+------------+
+| 1024774|        94.5|
++--------+------------+
+
+
+=== Measured train arrivals by country and canton (cancelled stops and transits excluded) ===
++-------+--------+------------+
+|country|arrivals|measured_pct|
++-------+--------+------------+
+|     DE|     886|       100.0|
+|     CH|  997512|        96.9|
+|     IT|    1759|        55.4|
++-------+--------+------------+
+
++------+--------+------------+
+|canton|arrivals|measured_pct|
++------+--------+------------+
+|    SH|    9527|        51.2|
+|    BS|    6009|        66.2|
+|    ZG|   16441|        90.5|
+|    GL|    5375|        92.1|
+|    JU|   13527|        93.0|
++------+--------+------------+
+only showing top 5 rows
+
+=== Swiss stations of SH and BS without any measured arrival ===
++------+-------+-----------------+--------+------------+
+|canton|stop_id|stop_name        |arrivals|measured_pct|
++------+-------+-----------------+--------+------------+
+|BS    |8500090|Basel Bad Bf     |1180    |0.0         |
+|BS    |8516764|Riehen           |326     |0.0         |
+|BS    |8517010|Riehen Niederholz|489     |0.0         |
+|SH    |8503464|Beringen Bad Bf  |518     |0.0         |
+|SH    |8518243|Beringerfeld     |518     |0.0         |
+|SH    |8503462|Herblingen       |840     |0.0         |
+|SH    |8503463|Neuhausen Bad Bf |518     |0.0         |
+|SH    |8503465|Neunkirch        |518     |0.0         |
+|SH    |8503461|Thayngen         |685     |0.0         |
+|SH    |8503467|Trasadingen      |518     |0.0         |
+|SH    |8503466|Wilchingen-Hallau|518     |0.0         |
++------+-------+-----------------+--------+------------+
+
++-------------------------------+--------+
+|operator_name                  |arrivals|
++-------------------------------+--------+
+|SBB GmbH (Grenzverkehr)        |5563    |
+|Schweizerische Bundesbahnen SBB|836     |
+|DB Regio AG Baden-Württemberg  |222     |
+|Flixtrain                      |6       |
+|DB Fernverkehr AG              |1       |
++-------------------------------+--------+
+
+
+=== Q1 details: Jura stations, Camedo, Samnaun-Dorf, Bruderholz ===
++----------------------+----+--------+
+|operator_name         |line|arrivals|
++----------------------+----+--------+
+|Chemins de fer du Jura|R36 |846     |
++----------------------+----+--------+
+
++--------+----------------+--------+-------------+
+|operator|service_category|arrivals|avg_delay_min|
++--------+----------------+--------+-------------+
+|    FART|              PE|      44|          5.1|
+|    FART|               R|      54|         2.86|
+|    FART|              RE|      35|         4.25|
++--------+----------------+--------+-------------+
+
++--------+-------------+
+|arrivals|avg_delay_min|
++--------+-------------+
+|      29|        22.99|
++--------+-------------+
+
++---------+----+--------+-------------+
+|  stop_id|line|arrivals|avg_delay_min|
++---------+----+--------+-------------+
+|858929903|  15|     329|         4.58|
+|858929901|  16|     376|         5.65|
++---------+----+--------+-------------+
+
+
+=== Q2 details: least and most punctual operators (at least 1,000 arrivals) ===
++---------------------------------------------------+--------+--------+------------+
+|operator_name                                      |journeys|arrivals|punctual_pct|
++---------------------------------------------------+--------+--------+------------+
+|Ferrovie Autolinee Regionali Ticinesi              |360     |2997    |73.0        |
+|Chemins de fer du Jura                             |649     |6656    |74.0        |
+|Compagnie du chemin de fer Nyon - St-Cergue - Morez|707     |8766    |84.5        |
++---------------------------------------------------+--------+--------+------------+
+only showing top 3 rows
++------------------------------+--------+--------+------------+
+|operator_name                 |journeys|arrivals|punctual_pct|
++------------------------------+--------+--------+------------+
+|Sihltal-Zürich-Uetliberg-Bahn |2012    |14489   |99.3        |
+|Regionalverkehr Bern-Solothurn|3952    |30072   |99.0        |
+|Lausanne-Echallens-Bercher    |942     |12708   |98.7        |
++------------------------------+--------+--------+------------+
+only showing top 3 rows
+
+=== Q2 details: SZU journeys with cancelled stops, by day ===
++-------------+--------+-------------+
+|operating_day|journeys|cancelled_pct|
++-------------+--------+-------------+
+|   2026-10-28|     335|         93.1|
+|   2026-10-29|     348|         89.7|
+|   2026-10-30|     336|         93.2|
+|   2026-10-31|     244|         95.1|
+|   2026-11-01|     236|          0.0|
+|   2026-11-02|     246|          0.4|
+|   2026-11-03|     267|          0.0|
++-------------+--------+-------------+
+
+
+=== Q3 details: operators in Appenzell Ausserrhoden (AR) ===
++--------+--------+------------+
+|operator|arrivals|punctual_pct|
++--------+--------+------------+
+|   AB-ab|   13688|        88.0|
+| SOB-sob|     963|        98.5|
+|  THURBO|     623|        97.3|
++--------+--------+------------+
+
+
+=== Q4 details: share of night services (SN) between 2 and 4, weekend ===
++--------+------+
+|arrivals|sn_pct|
++--------+------+
+|    2767|  77.3|
++--------+------+
+
+
+=== Midnight error by operator (corrected delays) ===
++--------+-----+
+|operator|count|
++--------+-----+
+|   AB-ab|   90|
+|     BBA|   18|
+|    VMCV|    3|
++--------+-----+
+
