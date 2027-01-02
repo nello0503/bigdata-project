@@ -1,0 +1,13 @@
+# Serving layer: MongoDB with the results of the queries.
+# Start: docker compose up -d    Stop: docker compose down (data is kept in the volume)
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: bigdata-mongodb
+    ports:
+      - "127.0.0.1:27017:27017"   # reachable only from this computer
+    volumes:
+      - mongo_data:/data/db       # data survives when the container is removed
+
+volumes:
+  mongo_data:
